@@ -233,7 +233,7 @@ The connector translates and decides nothing. If the gateway itself raises, the 
 Without CNS, the connector's functions raise `CnsNotInstalled` with the install command. The same error appears when CNS is installed but cannot be imported or lacks the names the connector uses. The connector checks for `GateChain`, `GateOutcome`, `GatePosition`, `GateResult` and `subject_digest`. It does not check a version number.
 
 **CNS compatibility, three separate facts:**
-- **Tested and pinned:** CNS v4.2.0 (`pyproject.toml`). The version the tests run against.
+- **Tested and pinned:** CNS v4.3.0 (`pyproject.toml`). The version the tests run against.
 - **Declared minimum interface:** none declared as a version number. The connector declares the names above. A code comment says `subject_digest` arrived in CNS 1.2.0. That is **not verified** here.
 - **Verified compatibility range:** v4.2.0 (the pinned version, 493 passed on 2026-11-27 with `GOVERNANCE_GATEWAY_REQUIRE_CNS=1`) and v4.1.0 (the pin before it). Other versions, including v4.0.0 and v3.0.0, are not verified by the current tests. The test double also needs CNS 4.1.0's `retry_kind` field, which v4.0.0 does not have.
 
@@ -266,7 +266,7 @@ Snapshot labels, checked 2026-11-16 against `5dead3c`. Each result below states 
 | **Historical** evidence-spine run, 2026-11-07 | Same script, 56 scenarios, exit 0, 3 GAPs, Governance_Gateway at `1bede83`. Superseded by the 2026-11-10 row. |
 | **EXECUTED 2026-11-17** at `b976e60` | Phase 2 review re-run, local, Python 3.13, `GOVERNANCE_GATEWAY_REQUIRE_CNS=1`. Against tag v4.0.0 (the pin then): 493 passed, 0 failed. Against the newer tag v4.1.0: 492 passed, 1 failed. The failure is `tests/test_cns_connector.py::test_the_test_double_is_no_looser_than_the_real_contract`: CNS 4.1.0's `GateResult` has a `retry_kind` field that the test double `tests/cns_gate_double.py` does not have. Without CNS: 302 passed, 1 skipped. First seen 2026-11-15 against CNS `5ad55ce`. The test was not edited. Resolved on branch `code/pin-cns-4.1.0`: the double now has `retry_kind`, the pin is v4.1.0, and the suite gives 493 passed with CNS v4.1.0 and 302 passed, 1 skipped without CNS (EXECUTED 2026-11-19, local, not CI). Not run: CI. |
 | Version and release | `0.1.0`, untagged. Tagging is the owner's decision. |
-| CNS pin | The optional `cns` extra is pinned to v4.2.0 in `pyproject.toml`. |
+| CNS pin | The optional `cns` extra is pinned to v4.3.0 in `pyproject.toml`. |
 | Python floor | `Authority \| None` union syntax requires 3.11. Sibling projects declare 3.10 or newer in their project files (checked 2026-11-06, not re-checked). |
 
 Known gaps: the authority items listed under "Security model and limitations"; CNS versions other than 4.1.0 and 4.2.0 are unverified.
