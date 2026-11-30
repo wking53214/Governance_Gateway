@@ -142,6 +142,13 @@ class Artifact:
             authority=authority, scope=scope, integrity=integrity,
         )
 
+    def __hash__(self) -> int:
+        # The generated hash tried to hash the frozen payload mapping and raised
+        # TypeError although equal artifacts compare equal. Equal artifacts share
+        # artifact_id and integrity, so hashing those two keeps hash consistent
+        # with equality.
+        return hash((self.artifact_id, self.integrity))
+
     def expected_integrity(self) -> str:
         if not isinstance(self.authority, Authority) or not isinstance(self.scope, Scope):
             return ""
