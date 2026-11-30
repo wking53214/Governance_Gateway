@@ -169,6 +169,20 @@ class GateResult:
     artifact: Artifact | None = None
     reason: GateReason | None = None
 
+    def is_consistent(self) -> bool:
+        """True when the result does not contradict itself.
+
+        An accepted result carries an Artifact and no reason. A rejected one
+        carries no Artifact. The constructor does not enforce this, because
+        existing callers build contradictory results on purpose to test their
+        defences, so a consumer that gets a result from outside should check.
+        """
+        if self.accepted is True:
+            return isinstance(self.artifact, Artifact) and self.reason is None
+        if self.accepted is False:
+            return self.artifact is None
+        return False
+
     @classmethod
     def accept(cls, artifact: Artifact) -> "GateResult":
         return cls(True, artifact=artifact)
