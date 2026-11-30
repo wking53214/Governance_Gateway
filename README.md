@@ -270,3 +270,9 @@ Snapshot labels, checked 2026-11-16 against `5dead3c`. Each result below states 
 | Python floor | `Authority \| None` union syntax requires 3.11. Sibling projects declare 3.10 or newer in their project files (checked 2026-11-06, not re-checked). |
 
 Known gaps: the authority items listed under "Security model and limitations"; CNS versions other than 4.1.0 and 4.2.0 are unverified.
+
+## Optional: signed grants through SIGNET
+
+The core still ships no verifier and no key handling. `governance_gateway.signet_authority.signet_authority_verifier(verify)` turns a SIGNET `verify(data, signature) -> bool` into an `artifact_grant_verifier`, a third optional hook that receives `Artifact.signing_digest()`: every field except the grant, so the grant can sign it (the integrity digest covers the grant and cannot be signed by it). A grant is `key_id:` plus 128 lowercase hex characters. The operator pins the issuer in the SIGNET registry, with a purpose whose label is `signet_authority.LABEL`.
+
+Covers a pinned issuer (R1), a verified signature (R2), and one grant per actor and artifact. Does not cover expiry (R3), action (R6), scope (R7) or replay (R8). Admission is still not authorization. The default profile is unchanged and accepts any well-formed grant.
