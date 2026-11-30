@@ -42,6 +42,7 @@ class GovernanceGateway:
         *,
         profile: GatewayProfile | str = GatewayProfile.DEVELOPMENT,
         artifact_authority_verifier: Callable[[Authority, str], bool] | None = None,
+        artifact_grant_verifier: Callable[[Authority, str], bool] | None = None,
     ) -> None:
         try:
             resolved = GatewayProfile(profile)
@@ -49,14 +50,16 @@ class GovernanceGateway:
             raise ValueError(f"unknown gateway profile: {profile!r}") from None
         if resolved is GatewayProfile.PRODUCTION and not (
             callable(authority_verifier) or callable(artifact_authority_verifier)
+            or callable(artifact_grant_verifier)
         ):
             raise ValueError(
-                "the production profile requires an explicit callable authority_verifier"
-                " or artifact_authority_verifier; there is no default"
+                "the production profile requires an explicit callable authority_verifier,"
+                " artifact_authority_verifier or artifact_grant_verifier; there is no default"
             )
         for name, value in (
             ("authority_verifier", authority_verifier),
             ("artifact_authority_verifier", artifact_authority_verifier),
+            ("artifact_grant_verifier", artifact_grant_verifier),
         ):
             if resolved is GatewayProfile.PRODUCTION and value is not None and not callable(value):
                 raise ValueError(f"{name} must be callable in the production profile")
@@ -75,6 +78,11 @@ class GovernanceGateway:
         #: bind an authority to exactly this artifact. Same answer semantics as
         #: ``authority_verifier``. If both are set, both must accept.
         self.artifact_authority_verifier = artifact_authority_verifier
+        #: Optional check for a grant that is a signature. Called as
+        #: ``f(authority, digest)`` where ``digest`` is ``Artifact.signing_digest()``:
+        #: every field except the grant, so the grant can sign it. Same answer
+        #: semantics as the other verifiers; if several are set, all must accept.
+        self.artifact_grant_verifier = artifact_grant_verifier
 
     @property
     def profile(self) -> GatewayProfile:
@@ -111,6 +119,7 @@ class GovernanceGateway:
 
             if self._profile is GatewayProfile.PRODUCTION and not (
                 callable(self.authority_verifier) or callable(self.artifact_authority_verifier)
+                or callable(self.artifact_grant_verifier)
             ):
                 return GateResult.reject(GateReason.MISSING_AUTHORITY)
 
@@ -146,6 +155,12 @@ class GovernanceGateway:
             if self.artifact_authority_verifier is not None:
                 refusal = self._verifier_refusal(
                     self.artifact_authority_verifier, artifact.authority, expected
+                )
+                if refusal is not None:
+                    return refusal
+            if self.artifact_grant_verifier is not None:
+                refusal = self._verifier_refusal(
+                    self.artifact_grant_verifier, artifact.authority, artifact.signing_digest()
                 )
                 if refusal is not None:
                     return refusal

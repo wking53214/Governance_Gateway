@@ -97,6 +97,37 @@ def _digest_fields(
     return sha256(encoded).hexdigest()
 
 
+def _signing_digest_fields(
+    artifact_id: str,
+    payload: Any,
+    provenance: Any,
+    epistemic_status: EpistemicStatus,
+    authority: Authority,
+    scope: Scope,
+) -> str:
+    """Digest of an artifact with the grant left out, so a grant can sign it.
+
+    The integrity digest covers the grant, so a grant cannot sign that digest
+    (it would have to contain its own signature). This one covers the actor and
+    every other field but not the grant, and carries a kind marker so the two
+    digests are never interchangeable.
+    """
+    material = {
+        "kind": "governance-gateway-signing-digest/1",
+        "artifact_id": artifact_id,
+        "payload": _canonical(payload),
+        "provenance": _canonical(provenance),
+        "epistemic_status": epistemic_status.value,
+        "actor": authority.actor,
+        "scope": scope.value,
+    }
+    encoded = json.dumps(
+        material, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        allow_nan=False
+    ).encode()
+    return sha256(encoded).hexdigest()
+
+
 @dataclass(frozen=True)
 class Artifact:
     artifact_id: str
@@ -148,6 +179,20 @@ class Artifact:
         # artifact_id and integrity, so hashing those two keeps hash consistent
         # with equality.
         return hash((self.artifact_id, self.integrity))
+
+    def signing_digest(self) -> str:
+        """The digest a grant signs: every field except the grant itself."""
+        if not isinstance(self.authority, Authority) or not isinstance(self.scope, Scope):
+            return ""
+        if not isinstance(self.epistemic_status, EpistemicStatus):
+            return ""
+        try:
+            return _signing_digest_fields(
+                self.artifact_id, self.payload, self.provenance,
+                self.epistemic_status, self.authority, self.scope,
+            )
+        except (TypeError, ValueError):
+            return ""
 
     def expected_integrity(self) -> str:
         if not isinstance(self.authority, Authority) or not isinstance(self.scope, Scope):
