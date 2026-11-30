@@ -40,8 +40,8 @@ Each decision below was taken as the recommended option. Its consequences still 
 
 | # | Requirement | Status | Notes |
 |---|---|---|---|
-| R1 | Trusted issuer identity is pinned by the operator | NOT IMPLEMENTED | No issuer concept in the package. Deferred to the verifier the caller supplies. |
-| R2 | Grant signature is verified against that issuer | NOT IMPLEMENTED | `Authority.grant` is an opaque string. No signature checks. |
+| R1 | Trusted issuer identity is pinned by the operator | IMPLEMENTED in an optional adapter only | `governance_gateway.signet_authority` checks grants against a SIGNET registry the operator pins and signs. The core has no issuer concept and the default profile still accepts any well-formed grant. |
+| R2 | Grant signature is verified against that issuer | IMPLEMENTED in an optional adapter only | With the adapter, a grant is `key_id:` plus 128 lowercase hex characters, an Ed25519 signature over the actor and `Artifact.signing_digest()`, checked by `signet.verify`. Without it, `Authority.grant` is an opaque string. Checked end to end with real keys outside this repo; the repo's own tests use a stub for SIGNET. |
 | R3 | Expired grants are refused | NOT IMPLEMENTED in the package | Expiry is the verifier's check. The gateway can only refuse what the verifier refuses. |
 | R4 | Revoked grants are refused at decision time | NOT IMPLEMENTED; **contract changed** | Revocation is bounded by grant lifetime (decision B). Not immediate. |
 | R5 | The grant covers this actor | IMPLEMENTED (caller-supplied) | The verifier receives the actor and decides. Tested with a stub verifier only. |

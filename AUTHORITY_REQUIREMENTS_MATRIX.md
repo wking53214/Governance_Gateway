@@ -4,8 +4,8 @@ Source of requirements: docs/AUTHORITY_CONTRACT.md. "Result" is from a local tes
 
 | Requirement | Implemented? | Source | Test | Result | Deferred dependency |
 |---|---|---|---|---|---|
-| R1 Trusted issuer identity pinned by operator | NOT IMPLEMENTED | none | none | n/a | Operator key file; decision A |
-| R2 Grant signature verified against issuer | NOT IMPLEMENTED | none (`Authority.grant` is opaque text) | none | n/a | Key management and signing scheme; out of scope |
+| R1 Trusted issuer identity pinned by operator | IMPLEMENTED in optional adapter only | none | none | n/a | Operator key file; decision A |
+| R2 Grant signature verified against issuer | IMPLEMENTED in optional adapter only | none (`Authority.grant` is opaque text) | none | n/a | Key management and signing scheme; out of scope |
 | R3 Expiry enforced | NOT IMPLEMENTED in package (verifier's job) | none (no expiry field) | none | n/a | Expiry in grant and verifier |
 | R4 Revocation at decision time | NOT IMPLEMENTED; contract is bounded revocation (decision B) | none | none | n/a | Revocation mechanism, not built |
 | R5 Grant covers this actor | PARTIAL: caller-supplied verifier receives actor | `gateway.py` verifier call | `test_with_a_verifier_an_unverified_grant_is_refused_as_missing_authority`; `test_with_a_verifier_a_registered_grant_is_accepted` | PASS | Verifier must check actor |
