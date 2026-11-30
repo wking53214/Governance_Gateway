@@ -235,7 +235,7 @@ Without CNS, the connector's functions raise `CnsNotInstalled` with the install 
 **CNS compatibility, three separate facts:**
 - **Tested and pinned:** CNS v4.3.0 (`pyproject.toml`). The version the tests run against.
 - **Declared minimum interface:** none declared as a version number. The connector declares the names above. A code comment says `subject_digest` arrived in CNS 1.2.0. That is **not verified** here.
-- **Verified compatibility range:** v4.2.0 (the pinned version, 493 passed on 2026-11-27 with `GOVERNANCE_GATEWAY_REQUIRE_CNS=1`) and v4.1.0 (the pin before it). Other versions, including v4.0.0 and v3.0.0, are not verified by the current tests. The test double also needs CNS 4.1.0's `retry_kind` field, which v4.0.0 does not have.
+- **Verified compatibility range:** v4.3.0 (the pinned version, since 2026-11-29), v4.2.0 (the pin before it, 493 passed on 2026-11-27 with `GOVERNANCE_GATEWAY_REQUIRE_CNS=1`) and v4.1.0 (the pin before that). Other versions, including v4.0.0 and v3.0.0, are not verified by the current tests. The test double also needs CNS 4.1.0's `retry_kind` field, which v4.0.0 does not have.
 
 | Test file | Needs CNS? | Runs in CI? |
 |---|---|---|
