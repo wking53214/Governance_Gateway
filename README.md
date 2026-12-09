@@ -19,6 +19,7 @@ See `ARCHITECTURE.md` (trust model), `SECURITY.md` (threat model and reporting),
 
 - **Does:** evaluation of one artifact's shape and integrity, and a refuse-or-accept return value. It sits at the admission door (entry end).
 - **Does not:** define policy, authorize, authenticate, enforce, store, or generate durable evidence. It writes nothing and keeps no refusal log.
+- **Observability.** The optional `GateDashboard` counts accepted and rejected decisions by reason code, in memory only. It never changes a verdict, and a dashboard that fails is logged and ignored.
 - **Fail behavior.** Closed on errors: an ordinary exception during evaluation is `INVALID_ARTIFACT`, and a verifier that raises or returns anything but literal `True` or `False` is `AUTHORITY_VERIFIER_UNAVAILABLE`. Open by default: the DEVELOPMENT profile accepts any well-formed authority record, and `observe-perceive` calls the gateway with no verifier.
 - **Bypass conditions.** A caller can ignore a refusal. Anyone who can replace both content and its unkeyed SHA-256 digest passes. A compromised runtime defeats it.
 
@@ -189,6 +190,29 @@ result: GateResult = GovernanceGateway().evaluate(artifact)
 
 In: an `Artifact`, or anything else, which is refused as `INVALID_ARTIFACT`. Out: a frozen `GateResult(accepted, artifact, reason)`. `accepted=True` implies `artifact` is the input and `reason is None`.
 
+### Verifier hooks, and a PRODUCTION example
+
+The three optional hooks, side by side (all are keyword arguments of `GovernanceGateway`; each must return literal `True` to accept; if several are set, all must accept):
+
+| Hook | Called as | Receives |
+|---|---|---|
+| `authority_verifier` | `f(authority)` | the `Authority` only |
+| `artifact_authority_verifier` | `f(authority, digest)` | the `Authority` and the artifact's verified integrity digest |
+| `artifact_grant_verifier` | `f(authority, digest)` | the `Authority` and `Artifact.signing_digest()` (every field except the grant) |
+
+A PRODUCTION gateway, with a verifier you supply (the check below is a placeholder; yours must check a real grant):
+
+```python
+from governance_gateway import GatewayProfile, GovernanceGateway
+
+def my_check(authority, digest):
+    return authority.actor == "nurse.jsmith"  # replace with a real check of authority.grant
+
+gateway = GovernanceGateway(profile=GatewayProfile.PRODUCTION, artifact_authority_verifier=my_check)
+```
+
+`GovernanceGateway(profile=GatewayProfile.PRODUCTION)` with no verifier raises `ValueError`. With the artifact above, a verifier that returns `False` gives `MISSING_AUTHORITY`. Checked 2026-12-09.
+
 Epistemic vocabulary: this gateway's `FACT`/`INFERENCE`/… is **not identical** to Conservation_Kernel's `FACT`/`OBSERVATION`/`ESTIMATED`/`CONFLICTED`/…. Adapters must map between them.
 
 ## CNS integration and compatibility (optional)
@@ -276,4 +300,4 @@ Known gaps: the authority items listed under "Security model and limitations"; C
 
 The core still ships no verifier and no key handling. `governance_gateway.signet_authority.signet_authority_verifier(verify)` turns a SIGNET `verify(data, signature) -> bool` into an `artifact_grant_verifier`, a third optional hook that receives `Artifact.signing_digest()`: every field except the grant, so the grant can sign it (the integrity digest covers the grant and cannot be signed by it). A grant is `key_id:` plus 128 lowercase hex characters. The operator pins the issuer in the SIGNET registry, with a purpose whose label is `signet_authority.LABEL`.
 
-Covers a pinned issuer (R1), a verified signature (R2), and one grant per actor and artifact. Does not cover expiry (R3), action (R6), scope (R7) or replay (R8). Admission is still not authorization. The default profile is unchanged and accepts any well-formed grant.
+Covers a pinned issuer (R1), a verified signature (R2), and one grant per actor and artifact. Does not cover expiry (R3), action (R6), scope (R7) or replay (R8). Admission is still not authorization. The default profile is unchanged and accepts any well-formed grant. What the adapter needs at runtime: a SIGNET `verify(data, signature) -> bool` that you build yourself (for example with `signet.verify.verifier(registry, purpose)`), with a purpose that registers the label `governance-gateway-authority/1\n`. The adapter imports nothing from SIGNET, so the package stays stdlib only.
