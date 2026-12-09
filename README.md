@@ -9,9 +9,9 @@ It answers one question: is this artifact well-formed, untampered, and carrying 
 - **An authority record is a claim, not proof.** `Authority(actor, grant)` holds two non-empty strings. Their presence does not show that the grant was issued, is current, or permits the operation.
 - **Admission is not authorization.** Admission means the artifact passed the gateway's checks. Authorization means permission to perform a specific operation. This package does not grant it.
 - **DEVELOPMENT** (default) accepts any well-formed authority record without verification.
-- **PRODUCTION** (`profile=GatewayProfile.PRODUCTION`) refuses to run without a caller-supplied verifier (`authority_verifier` or `artifact_authority_verifier`) that the caller trusts. The package ships no verifier and no key.
+- **PRODUCTION** (`profile=GatewayProfile.PRODUCTION`) refuses to run without a caller-supplied verifier (`authority_verifier`, `artifact_authority_verifier` or `artifact_grant_verifier`) that the caller trusts. The package ships no verifier and no key.
 - **`authority_verifier` receives only the `Authority`**, not the artifact, its scope, or the requested action. The optional **`artifact_authority_verifier(authority, digest)`** also receives the artifact's verified integrity digest, so a verifier you supply can bind an authority to exactly one artifact. If both are set, both must accept. Neither receives scope, payload or action, and the package ships no verifier or key.
-- **Not implemented:** issuer signatures, grant expiry, revocation, action or scope binding, replay protection. See `docs/AUTHORITY_CONTRACT.md` for each item's status.
+- **Not implemented in the core:** issuer signatures (the optional `signet_authority` adapter, described at the end of this README, can check one), grant expiry, revocation, action or scope binding, replay protection. See `docs/AUTHORITY_CONTRACT.md` for each item's status.
 
 See `ARCHITECTURE.md` (trust model), `SECURITY.md` (threat model and reporting), and `INVARIANTS.md` (what is guaranteed).
 
@@ -89,7 +89,7 @@ Question it does **not** answer: *is this request permitted under policy?* That 
 
 ### Where this fits
 
-- **Family:** the evidence SPINE, gate 4 of 5. In CNS's spine script the gateway judges a door artifact that the script itself builds from the kernel root; the script's header says no repository ships that step. The three middle hand-offs (TIE evidence into a kernel root, a kernel root into the gateway's artifact, the document into CCC's attempt) are now also shipped as library functions in the [Spine](https://github.com/wking53214/Spine) repository (`spine.evidence`, `spine.door`, `spine.ccc`). Spine passes its own 41 tests at its pinned versions and has no running service (EXECUTED 2026-11-19 at Spine `7717f12`); it pins this repository at `5dead3c`, 4 commits behind main. The gateway's accept or refuse goes back to the script's roster. This repository has no code that receives anything from Conservation_Kernel or hands anything to CCC.
+- **Family:** the evidence SPINE, gate 4 of 5. In CNS's spine script the gateway judges a door artifact that the script itself builds from the kernel root; the script's header says no repository ships that step. The three middle hand-offs (TIE evidence into a kernel root, a kernel root into the gateway's artifact, the document into CCC's attempt) are now also shipped as library functions in the [Spine](https://github.com/wking53214/Spine) repository (`spine.evidence`, `spine.door`, `spine.ccc`). Spine passes its own 41 tests at its pinned versions and has no running service (EXECUTED 2026-11-19 at Spine `7717f12`); it pins this repository at `1e9a064`, 13 commits behind main `e934c7f` (checked 2026-12-09). The gateway's accept or refuse goes back to the script's roster. This repository has no code that receives anything from Conservation_Kernel or hands anything to CCC.
 - **Second use:** in front of observe-perceive's orchestrator path (the admission a caller passes in).
 - **Shared infrastructure:** it is not owned by either chain. Neither chain imports the other's code through this repository.
 
@@ -235,7 +235,7 @@ Without CNS, the connector's functions raise `CnsNotInstalled` with the install 
 **CNS compatibility, three separate facts:**
 - **Tested and pinned:** CNS v4.4.0 (`pyproject.toml`). The version the tests run against.
 - **Declared minimum interface:** none declared as a version number. The connector declares the names above. A code comment says `subject_digest` arrived in CNS 1.2.0. That is **not verified** here.
-- **Verified compatibility range:** v4.3.0 (the pinned version, since 2026-11-29), v4.2.0 (the pin before it, 493 passed on 2026-11-27 with `GOVERNANCE_GATEWAY_REQUIRE_CNS=1`) and v4.1.0 (the pin before that). Other versions, including v4.0.0 and v3.0.0, are not verified by the current tests. The test double also needs CNS 4.1.0's `retry_kind` field, which v4.0.0 does not have.
+- **Verified compatibility range:** v4.4.0 (the pinned version, 532 passed on 2026-12-09), v4.3.0 (the pin before it, since 2026-11-29), v4.2.0 (the pin before that, 493 passed on 2026-11-27 with `GOVERNANCE_GATEWAY_REQUIRE_CNS=1`) and v4.1.0 (the pin before that). Other versions, including v4.0.0 and v3.0.0, are not verified by the current tests. The test double also needs CNS 4.1.0's `retry_kind` field, which v4.0.0 does not have.
 
 | Test file | Needs CNS? | Runs in CI? |
 |---|---|---|
@@ -270,7 +270,7 @@ Snapshot labels. The two current rows were checked 2026-12-09 against `e934c7f`;
 | CNS pin | The optional `cns` extra is pinned to v4.4.0 in `pyproject.toml`. |
 | Python floor | `Authority \| None` union syntax requires 3.11. Sibling projects differ: checked 2026-12-09 in local checkouts, CNS, fortress-kernel, SIGNET and the interconnected_* repositories declare 3.10 or newer, while most others (for example CCC, Spine, GEMS, DIT) declare 3.11 or newer. |
 
-Known gaps: the authority items listed under "Security model and limitations"; CNS versions other than 4.1.0 and 4.2.0 are unverified.
+Known gaps: the authority items listed under "Security model and limitations"; CNS versions other than 4.1.0 to 4.4.0 are unverified.
 
 ## Optional: signed grants through SIGNET
 
