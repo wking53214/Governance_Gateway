@@ -13,7 +13,7 @@ Status legend used throughout: **IMPLEMENTED** (code and a test in this reposito
   - An exception raised by the verifier refuses the artifact with `AUTHORITY_VERIFIER_UNAVAILABLE`. The exception's text is not included in the verdict, because it may contain secrets. An outage is not evidence that the grant is invalid, so it is kept separate from `MISSING_AUTHORITY`.
 - Every refusal here is fail-closed. No verifier outcome leads to acceptance.
 - The verifier is not called for an artifact with a bad digest or a malformed field.
-- `GatewayProfile.PRODUCTION` refuses to construct without at least one callable verifier (either keyword), refuses a non-callable value for either keyword at construction, and refuses every artifact with `MISSING_AUTHORITY` if all verifiers are removed later. The default profile stays `DEVELOPMENT`.
+- `GatewayProfile.PRODUCTION` refuses to construct without at least one callable verifier (any of the three keywords), refuses a non-callable value for any of them at construction, and refuses every artifact with `MISSING_AUTHORITY` if all verifiers are removed later. The default profile stays `DEVELOPMENT`.
 
 ## 2. Decisions (DECIDED, 2026-11-07, by the maintainer)
 
@@ -52,16 +52,17 @@ Each decision below was taken as the recommended option. Its consequences still 
 | R10 | Verifier exception does not prove the grant invalid | IMPLEMENTED | Separate reason code from `MISSING_AUTHORITY`. |
 | R11 | Malformed verifier response refuses | IMPLEMENTED | Refused as `AUTHORITY_VERIFIER_UNAVAILABLE`, treated as verifier failure. Literal `False` is `MISSING_AUTHORITY`. |
 | R12 | Tampered artifact never reaches the verifier | IMPLEMENTED | Tested by `test_verifier_is_not_called_for_an_artifact_with_a_bad_digest`. |
-| R13 | Production profile refuses to run without a verifier | IMPLEMENTED | Checks only that a callable exists (either keyword). |
+| R13 | Production profile refuses to run without a verifier | IMPLEMENTED | Checks only that a callable exists (any of the three keywords). |
 | R14 | Verifier receives artifact context | IMPLEMENTED (interface only) | Optional `artifact_authority_verifier(Authority, digest)` receives the verified integrity digest, so a caller's verifier can bind authority to one artifact. The one-argument interface is unchanged (section 2, D, note 2026-11-14). Not a request object: no scope, payload or action. The package ships no verifier and no key handling; the binding is only as good as the caller's verifier. |
 
 ## 4. Verifier interface
 
-Current (IMPLEMENTED), two optional forms that may be combined:
+Current (IMPLEMENTED), three optional forms that may be combined:
 
 - `authority_verifier`: input is one `Authority` (`actor: str`, `grant: str`), both non-empty strings.
 - `artifact_authority_verifier`: inputs are that `Authority` and the artifact's verified integrity digest (`str`, 64 lowercase hex characters).
-- Output (both forms): `True` to accept the authority; anything else refuses.
+- `artifact_grant_verifier` (a third optional form, used by the `signet_authority` adapter): inputs are that `Authority` and `Artifact.signing_digest()` (`str`, 64 lowercase hex characters), which covers every field except the grant.
+- Output (all forms): `True` to accept the authority; anything else refuses.
 - Exceptions: refuse as `AUTHORITY_VERIFIER_UNAVAILABLE`.
 - Called: synchronously, once per judged artifact, after integrity succeeds. With both set, both must accept.
 - Migration: none needed; the one-argument form is unchanged and the new keyword is optional.

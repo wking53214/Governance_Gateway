@@ -31,7 +31,7 @@ Future governance capabilities may be added around this boundary, but V0.1 delib
 
 The one thing that sits beside the boundary, not in it, is the optional `cns_connector` (see the README). It is the only module that knows another repository exists: it knows the shape of CNS's gate contract (`cns.gate`). The gateway never imports it, it loads CNS only when one of its functions is called, and it changes no verdict: it only re-expresses the gateway's `GateResult` as a CNS gate result at the admission (`ALPHA`) end.
 
-## Position in STACK
+## Position in ≡TACK
 
 This repository is one of five gates on the evidence SPINE, in this order: HERALD, TIE, Conservation_Kernel, **Governance_Gateway**, CCC. Governance_Gateway is the fourth. It judges whether an artifact may be admitted; it does not extract, record, evaluate the evidence root, or write to any store.
 
@@ -48,11 +48,11 @@ What the gateway establishes:
 What it does not establish:
 - **Authenticity.** The digest is unkeyed SHA-256, so anyone can compute a valid digest for any content. An edited artifact re-sealed by anyone passes in the default profile.
 - **Authority.** With no `authority_verifier`, any well-formed authority record passes. With one, the gateway trusts the verifier's answer, and the verifier is the caller's responsibility. The one-argument verifier receives only the `Authority`. The optional `artifact_authority_verifier(authority, digest)` also receives the verified integrity digest; if both are set, both must accept. Expiry, revocation and issuer checks are not in this package.
-- **Identity, issuance, expiry, and revocation.** The gateway has no grant registry, key management, or signature checks.
+- **Identity, issuance, expiry, and revocation.** The gateway core has no grant registry, key management, or signature checks; the optional `signet_authority` adapter can check a SIGNET signature through `artifact_grant_verifier`.
 
 Profiles:
 - `DEVELOPMENT` (default): no verifier required. Use for local work and tests only.
-- `PRODUCTION`: refuses to construct without at least one callable verifier (either keyword). This is a configuration guard, not proof that the verifier is trustworthy.
+- `PRODUCTION`: refuses to construct without at least one callable verifier (any of the three verifier keywords: `authority_verifier`, `artifact_authority_verifier` or `artifact_grant_verifier`). This is a configuration guard, not proof that the verifier is trustworthy.
 
 Ordering: the integrity check runs before the verifier. The checks run in this order: artifact type, identity, provenance, authority type, epistemic state, scope, integrity format, integrity recomputation and comparison, then the verifier or verifiers. An artifact with a bad digest never reaches the verifier. The verifier's answer counts only if it is literally `True`. Literal `False` refuses with `MISSING_AUTHORITY`. Any other return value (a malformed response) and any exception refuse with `AUTHORITY_VERIFIER_UNAVAILABLE`. The verifier itself is supplied by the caller and is not checked by this package.
 
