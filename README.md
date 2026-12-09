@@ -65,7 +65,7 @@ observe-perceive GovernanceOrchestrator
     9. audit-chain link
 ```
 
-**Status (INSPECTED 2026-11-19 in observe-perceive's orchestrator code at `c545870`).** The orchestrator uses the gateway's result only when the caller passes one in. observe-perceive pins this repository at `c507be7`, 48 commits behind `main` on 2026-11-19.
+**Status (INSPECTED 2026-11-19 in observe-perceive's orchestrator code at `c545870`).** The orchestrator uses the gateway's result only when the caller passes one in. observe-perceive pins this repository at `c507be7`, 48 commits behind `main` on 2026-11-19. Re-checked 2026-12-09 on observe-perceive main `9106d3b`: its `pyproject.toml` still pins `c507be7`, now 64 commits behind this repository's main, and its `requirements-demo.txt` pins `ad8b644`, 51 commits behind.
 
 ### Planned design order (not running code)
 
@@ -80,7 +80,7 @@ ADMISSION (this repository)
     → CUSTODY       interconnected_delta / sentinel_os
 ```
 
-This is the design order. observe-perceive's orchestrator imports none of interconnected_alpha, interconnected_zeta, interconnected_beta, interconnected_delta, GSA-815 or sentinel_os (VERIFIED by search on 2026-11-19).
+This is the design order. observe-perceive's orchestrator imports none of interconnected_alpha, interconnected_zeta, interconnected_beta, interconnected_delta, GSA-815 or sentinel_os (VERIFIED by search on 2026-11-19; searched again 2026-12-09 on observe-perceive main `9106d3b`, same result. The `sentinel_perceive_adapter`, `gsa815_observe_adapter` and `conservation_gsa815_adapter` modules there are observe-perceive's own files, not imports of those repositories).
 
 [`observe-perceive`](https://github.com/wking53214/observe-perceive) wires this repository in through `gateway_admission_adapter.py`, which imports `GovernanceGateway` and calls `evaluate`. It passes no `authority_verifier`. A refusal here is `NOT_ADMITTED`: the artifact never reached policy. It is not a policy `REJECTED`.
 
@@ -254,12 +254,13 @@ Runnable library. Not a deployed service.
 
 ## Maturity, gaps and release status
 
-Snapshot labels, checked 2026-11-16 against `5dead3c`. Each result below states where it was produced.
+Snapshot labels. The two current rows were checked 2026-12-09 against `e934c7f`; the older rows are dated results. Each result below states where it was produced.
 
 | What | Source and state |
 |---|---|
-| **Current main** `5dead3c` | CI green on Python 3.11 and 3.12, with and without CNS, checked against GitHub check runs on 2026-11-16. |
-| **Local clean-environment run** `5dead3c` | Not CI. With CNS v4.0.0 installed and `GOVERNANCE_GATEWAY_REQUIRE_CNS=1`: 493 passed, 0 failed. With the `cns` import blocked: 302 passed, 1 skipped (the real-CNS connector module). Run 2026-11-16. |
+| **Current main** `e934c7f` | CI green on Python 3.11 and 3.12, with and without CNS (four check runs, all success), checked against GitHub check runs on 2026-12-09. |
+| **Local clean-environment run** `e934c7f` | Not CI. With CNS v4.4.0 installed and `GOVERNANCE_GATEWAY_REQUIRE_CNS=1`: 532 passed, 0 failed. With CNS not installed: 341 passed, 1 skipped (the real-CNS connector module). Run 2026-12-09, Python 3.13. |
+| **Historical** `5dead3c` | Local run 2026-11-16 with CNS v4.0.0 installed and `GOVERNANCE_GATEWAY_REQUIRE_CNS=1`: 493 passed, 0 failed. With the `cns` import blocked: 302 passed, 1 skipped. Not a current result. |
 | **Historical** `234fbf3` | Counts were 465 and 274 at that commit. Not a current result. |
 | **Historical** `cd9cc62` | Counts were 459 and 268 at that commit. Earlier CI green there. Not a current result. |
 | **Historical** evidence-spine run, 2026-11-10 | Re-run locally, not CI: CNS `03eca66`, HERALD `63ed11b`, TIE `5a0dc59`, Conservation_Kernel `a03f237`, CCC `f3ce7a3`, Governance_Gateway `234fbf3`. Exit 0, 56 results ok, 3 recorded GAPs. |
@@ -267,7 +268,7 @@ Snapshot labels, checked 2026-11-16 against `5dead3c`. Each result below states 
 | **EXECUTED 2026-11-17** at `b976e60` | Phase 2 review re-run, local, Python 3.13, `GOVERNANCE_GATEWAY_REQUIRE_CNS=1`. Against tag v4.0.0 (the pin then): 493 passed, 0 failed. Against the newer tag v4.1.0: 492 passed, 1 failed. The failure is `tests/test_cns_connector.py::test_the_test_double_is_no_looser_than_the_real_contract`: CNS 4.1.0's `GateResult` has a `retry_kind` field that the test double `tests/cns_gate_double.py` does not have. Without CNS: 302 passed, 1 skipped. First seen 2026-11-15 against CNS `5ad55ce`. The test was not edited. Resolved on branch `code/pin-cns-4.1.0`: the double now has `retry_kind`, the pin is v4.1.0, and the suite gives 493 passed with CNS v4.1.0 and 302 passed, 1 skipped without CNS (EXECUTED 2026-11-19, local, not CI). Not run: CI. |
 | Version and release | `0.1.0`, untagged. Tagging is the owner's decision. |
 | CNS pin | The optional `cns` extra is pinned to v4.4.0 in `pyproject.toml`. |
-| Python floor | `Authority \| None` union syntax requires 3.11. Sibling projects declare 3.10 or newer in their project files (checked 2026-11-06, not re-checked). |
+| Python floor | `Authority \| None` union syntax requires 3.11. Sibling projects differ: checked 2026-12-09 in local checkouts, CNS, fortress-kernel, SIGNET and the interconnected_* repositories declare 3.10 or newer, while most others (for example CCC, Spine, GEMS, DIT) declare 3.11 or newer. |
 
 Known gaps: the authority items listed under "Security model and limitations"; CNS versions other than 4.1.0 and 4.2.0 are unverified.
 
