@@ -4,7 +4,7 @@ Source of requirements: docs/AUTHORITY_CONTRACT.md. "Result" is from a local tes
 
 | Requirement | Implemented? | Source | Test | Result | Deferred dependency |
 |---|---|---|---|---|---|
-| R1 Trusted issuer identity pinned by operator | IMPLEMENTED in optional adapter only (the pinning itself is in SIGNET's registry) | `signet_authority.py` | `tests/test_signet_authority.py`, against a stand-in for SIGNET only | PASS (stand-in) | Operator key file; decision A |
+| R1 Trusted issuer identity pinned by operator | IMPLEMENTED in optional adapter only (the pinning itself is in SIGNET's registry) | `signet_authority.py` | none: the stand-in for SIGNET accepts one key id and no test uses an unregistered or unpinned key id | n/a | Operator key file; decision A |
 | R2 Grant signature verified against issuer | IMPLEMENTED in optional adapter only (without it, `Authority.grant` is opaque text) | `signet_authority.py` | `tests/test_signet_authority.py`, against a stand-in for SIGNET only | PASS (stand-in) | Key management and signing scheme; out of scope |
 | R3 Expiry enforced | NOT IMPLEMENTED in package (verifier's job) | none (no expiry field) | none | n/a | Expiry in grant and verifier |
 | R4 Revocation at decision time | NOT IMPLEMENTED; contract is bounded revocation (decision B) | none | none | n/a | Revocation mechanism, not built |
@@ -38,6 +38,6 @@ Source of requirements: docs/AUTHORITY_CONTRACT.md. "Result" is from a local tes
 ## Summary
 
 - IMPLEMENTED with tests: R5 (caller-supplied, partial), R9, R10, R11, R12, R13 (existence only), R14 (interface only: authority and digest, no action or scope), the verifier signature, the False and malformed mappings, dashboard isolation.
-- In the optional `signet_authority` adapter only, tested against a stand-in for SIGNET: R1, R2.
+- In the optional `signet_authority` adapter only: R2, tested against a stand-in for SIGNET; R1, left to SIGNET's registry and not tested here.
 - NOT IMPLEMENTED: R1 and R2 in the core; R3, R4, R6, R7, R8. No test pretends otherwise.
 - No document may describe issuer trust or signatures as implemented in the core, or expiry, revocation, action binding, or replay protection as implemented.
