@@ -1,11 +1,11 @@
 # Authority requirements matrix
 
-Source of requirements: docs/AUTHORITY_CONTRACT.md. "Result" is from a local test run, not GitHub CI: 465 passed (CNS present), 274 passed and 1 skipped (CNS absent). "Implemented?" uses the labels IMPLEMENTED, PARTIAL, NOT IMPLEMENTED, DECIDED.
+Source of requirements: docs/AUTHORITY_CONTRACT.md. "Result" is from a local test run, not GitHub CI: 532 passed (CNS v4.4.0 present), 341 passed and 1 skipped (CNS absent), run 2026-12-10 at `f978555`, Python 3.13. "Implemented?" uses the labels IMPLEMENTED, PARTIAL, NOT IMPLEMENTED, DECIDED.
 
 | Requirement | Implemented? | Source | Test | Result | Deferred dependency |
 |---|---|---|---|---|---|
-| R1 Trusted issuer identity pinned by operator | IMPLEMENTED in optional adapter only | none | none | n/a | Operator key file; decision A |
-| R2 Grant signature verified against issuer | IMPLEMENTED in optional adapter only | none (`Authority.grant` is opaque text) | none | n/a | Key management and signing scheme; out of scope |
+| R1 Trusted issuer identity pinned by operator | IMPLEMENTED in optional adapter only (the pinning itself is in SIGNET's registry) | `signet_authority.py` | none: the stand-in for SIGNET accepts one key id and no test uses an unregistered or unpinned key id | n/a | Operator key file; decision A |
+| R2 Grant signature verified against issuer | IMPLEMENTED in optional adapter only (without it, `Authority.grant` is opaque text) | `signet_authority.py` | `tests/test_signet_authority.py`, against a stand-in for SIGNET only | PASS (stand-in) | Key management and signing scheme; out of scope |
 | R3 Expiry enforced | NOT IMPLEMENTED in package (verifier's job) | none (no expiry field) | none | n/a | Expiry in grant and verifier |
 | R4 Revocation at decision time | NOT IMPLEMENTED; contract is bounded revocation (decision B) | none | none | n/a | Revocation mechanism, not built |
 | R5 Grant covers this actor | PARTIAL: caller-supplied verifier receives actor | `gateway.py` verifier call | `test_with_a_verifier_an_unverified_grant_is_refused_as_missing_authority`; `test_with_a_verifier_a_registered_grant_is_accepted` | PASS | Verifier must check actor |
@@ -26,8 +26,8 @@ Source of requirements: docs/AUTHORITY_CONTRACT.md. "Result" is from a local tes
 | Development profile behaves as documented | IMPLEMENTED | `gateway.py` | `test_default_profile_is_development_and_keeps_the_original_behaviour` | PASS | none |
 | Production profile behaves as documented | IMPLEMENTED | `gateway.py` | `test_production_refuses_a_resealed_edit_from_an_unverified_actor`; `test_production_accepts_a_verified_actor` | PASS | none |
 | Malformed verification request | NOT APPLICABLE: request is an Authority, validated at construction | `models.py` | `test_gateway_does_not_create_authority`; authority construction in `test_gateway.py` | PASS | none |
-| Unknown issuer rejected | NOT IMPLEMENTED | none | none | n/a | R1 |
-| Invalid signature rejected | NOT IMPLEMENTED | none | none | n/a | R2 |
+| Unknown issuer rejected | NOT IMPLEMENTED in the core; with the optional adapter, refused when SIGNET's `verify` refuses | `signet_authority.py` | stand-in only, and no test uses an unregistered key id; a refusal from `verify` refuses (`test_the_same_grant_does_not_work_for_a_different_artifact`), and a malformed grant never reaches it (`test_a_malformed_grant_is_refused_without_calling_signet`) | PASS (stand-in) | R1 |
+| Invalid signature rejected | NOT IMPLEMENTED in the core; with the optional adapter, refused when SIGNET's `verify` refuses | `signet_authority.py` | stand-in only: `test_the_same_grant_does_not_work_for_a_different_artifact`; `test_the_same_grant_does_not_work_for_a_different_actor` | PASS (stand-in) | R2 |
 | Expired grant rejected | NOT IMPLEMENTED in package | none | none | n/a | R3 |
 | Wrong actor rejected | PARTIAL (via caller verifier) | as R5 | as R5 | PASS | Caller verifier |
 | Wrong scope rejected | NOT IMPLEMENTED | none | none | n/a | R7 |
@@ -38,5 +38,6 @@ Source of requirements: docs/AUTHORITY_CONTRACT.md. "Result" is from a local tes
 ## Summary
 
 - IMPLEMENTED with tests: R5 (caller-supplied, partial), R9, R10, R11, R12, R13 (existence only), R14 (interface only: authority and digest, no action or scope), the verifier signature, the False and malformed mappings, dashboard isolation.
-- NOT IMPLEMENTED: R1, R2, R3, R4, R6, R7, R8. No test pretends otherwise.
-- No document may describe issuer trust, signatures, expiry, revocation, action binding, or replay protection as implemented.
+- In the optional `signet_authority` adapter only: R2, tested against a stand-in for SIGNET; R1, left to SIGNET's registry and not tested here.
+- NOT IMPLEMENTED: R1 and R2 in the core; R3, R4, R6, R7, R8. No test pretends otherwise.
+- No document may describe issuer trust or signatures as implemented in the core, or expiry, revocation, action binding, or replay protection as implemented.

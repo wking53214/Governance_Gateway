@@ -1,6 +1,6 @@
 # Adversarial test report
 
-Provenance: local run only, not GitHub CI. This documentation pass changed no code. Local results: 465 passed with CNS present; 274 passed and 1 skipped with CNS absent. Code state is as recorded in EXECUTION_REPORT.md. "PASS" means the named test ran and passed.
+Provenance: local run only, not GitHub CI. This documentation pass changed no code. Local results, re-run 2026-12-10 at `f978555` (Python 3.13): 532 passed with CNS v4.4.0 present; 341 passed and 1 skipped with CNS absent. The rows below were first recorded against the code state in EXECUTION_REPORT.md; the three rows for the artifact-aware verifier, the grant verifier and the SIGNET adapter were added on 2026-12-10. "PASS" means the named test ran and passed.
 
 | Test case | Threat or failure mode | Expected behaviour | Actual result | PASS/FAIL | Limitation |
 |---|---|---|---|---|---|
@@ -26,6 +26,9 @@ Provenance: local run only, not GitHub CI. This documentation pass changed no co
 | Production with verifier removed later | Set verifier None after construction | MISSING_AUTHORITY | MISSING_AUTHORITY | PASS (`test_production_with_the_verifier_removed_later_refuses_everything`) | None |
 | Production verifier outage | Verifier raises in PRODUCTION | Refuse, never accept | AUTHORITY_VERIFIER_UNAVAILABLE | PASS (`test_a_verifier_outage_in_production_refuses_and_never_accepts`) | None |
 | Bad digest never reaches verifier | Tampered artifact with recording verifier | Verifier not called | Not called | PASS (`test_verifier_is_not_called_for_an_artifact_with_a_bad_digest`) | None |
+| Re-sealed edit with a digest-bound verifier | Edit, reseal, reuse an authority bound to the honest digest | MISSING_AUTHORITY | MISSING_AUTHORITY | PASS (`test_valid_authority_on_an_edited_resealed_artifact_is_refused`) | Binding is only as good as the caller's verifier |
+| Grant verifier with another verifier | One verifier accepts, `artifact_grant_verifier` refuses | MISSING_AUTHORITY | MISSING_AUTHORITY | PASS (`test_every_set_verifier_must_accept`) | None |
+| SIGNET grant reused for another artifact or actor | Copy a valid grant | Refused | Refused | PASS (`test_the_same_grant_does_not_work_for_a_different_artifact`; `test_the_same_grant_does_not_work_for_a_different_actor`) | Stand-in for SIGNET only; no real-SIGNET test |
 | Dashboard success | Normal recording | Counted, verdict unchanged | As expected | PASS (`test_accept_is_counted`; `test_dashboard_never_changes_the_decision`) | None |
 | Dashboard exception after acceptance | record() raises on accepted artifact | Accept kept; exception logged; not raised | As expected | PASS (`test_a_failing_dashboard_keeps_an_accepted_verdict_and_logs_it`) | Log content not checked beyond message and exc_info |
 | Dashboard exception after rejection | record() raises on rejected artifact | Reject kept; exception logged; not raised | As expected | PASS (`test_a_failing_dashboard_keeps_a_rejected_verdict_and_logs_it`) | Same |
@@ -33,7 +36,7 @@ Provenance: local run only, not GitHub CI. This documentation pass changed no co
 | CNS absent | cns not importable | Gateway works; connector raises CnsNotInstalled | As expected | PASS (`test_the_package_and_its_connector_import_with_cns_blocked`; `test_the_gateway_still_judges_artifacts_with_cns_blocked`) | None |
 | CNS incompatible (missing names) | cns.gate lacks names | Refused at construction | As expected | PASS (`test_a_cns_that_is_too_old_is_refused_at_construction_not_on_first_use`) | Names only; no version check |
 | CNS import failure | cns.gate raises on import | Reported as broken | As expected | PASS (`test_a_cns_that_fails_to_import_is_reported_as_broken_not_as_missing`) | None |
-| Invalid gate contract | Double with wrong shape | Not a PASS | As expected | PASS (`test_the_double_is_no_looser_than_the_real_contract`) | Test double, not real CNS |
+| Invalid gate contract | Double with wrong shape | Not a PASS | As expected | PASS (`test_the_test_double_is_no_looser_than_the_real_contract`) | Test double, not real CNS |
 | Malformed native verdict | Non-bool accepted | TERMINAL_BREACH INCONSISTENT_VERDICT | As expected | PASS (`test_something_that_is_not_a_native_verdict_is_an_error_not_a_pass`) | None |
 | Contradictory native verdict | Accept with reason | Not PASS | As expected | PASS (`test_a_self_contradicting_native_verdict_never_maps_to_pass`) | None |
 | Verdict for another artifact | Binding mismatch | Not PASS | As expected | PASS (`test_a_verdict_does_not_bind_to_another_artifact_or_a_drifted_one`) | None |
@@ -51,8 +54,10 @@ Provenance: local run only, not GitHub CI. This documentation pass changed no co
 
 - Revoked grant refused: no revocation mechanism exists.
 - Expired grant refused by the package: no expiry field exists.
-- Unknown issuer, invalid signature, wrong action, wrong scope, replay: no mechanism exists. No test pretends otherwise.
-- Real CNS versions other than 2.3.0.
+- Unknown issuer and invalid signature against a real SIGNET registry and key: the optional adapter is tested only against a stand-in. Without the adapter, no mechanism exists.
+- Wrong action, wrong scope, replay: no mechanism exists. No test pretends otherwise.
+- Real CNS versions other than the pinned v4.4.0 in the run above.
+- Fuzzing and property-based testing: none in this repository.
 
 ## Summary
 

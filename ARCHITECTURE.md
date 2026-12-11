@@ -27,9 +27,9 @@ The artifact carries:
 
 The integrity digest covers all governed fields except the digest itself. This lets the gateway detect post-construction tampering without pretending that hashing provides authentication or authorization.
 
-Future governance capabilities may be added around this boundary, but V0.1 deliberately contains no adapters on the admission path, and nothing on that path knows about other repositories.
+Future governance capabilities may be added around this boundary, but V0.1 deliberately contains no adapters on the admission path other than a verifier the caller passes in, and nothing on that path imports another repository. The optional `signet_authority` module builds such a verifier (an `artifact_grant_verifier`) from a SIGNET `verify` the caller supplies; it imports nothing from SIGNET.
 
-The one thing that sits beside the boundary, not in it, is the optional `cns_connector` (see the README). It is the only module that knows another repository exists: it knows the shape of CNS's gate contract (`cns.gate`). The gateway never imports it, it loads CNS only when one of its functions is called, and it changes no verdict: it only re-expresses the gateway's `GateResult` as a CNS gate result at the admission (`ALPHA`) end.
+The one thing that sits beside the boundary, not in it, is the optional `cns_connector` (see the README). Apart from the optional `signet_authority` adapter, which knows only SIGNET's grant format and imports nothing from it, it is the only module that knows another repository exists: it knows the shape of CNS's gate contract (`cns.gate`). The gateway never imports it, it loads CNS only when one of its functions is called, and it changes no verdict: it only re-expresses the gateway's `GateResult` as a CNS gate result at the admission (`ALPHA`) end.
 
 ## Position in ≡TACK
 
@@ -47,7 +47,7 @@ What the gateway establishes:
 
 What it does not establish:
 - **Authenticity.** The digest is unkeyed SHA-256, so anyone can compute a valid digest for any content. An edited artifact re-sealed by anyone passes in the default profile.
-- **Authority.** With no `authority_verifier`, any well-formed authority record passes. With one, the gateway trusts the verifier's answer, and the verifier is the caller's responsibility. The one-argument verifier receives only the `Authority`. The optional `artifact_authority_verifier(authority, digest)` also receives the verified integrity digest; if both are set, both must accept. Expiry, revocation and issuer checks are not in this package.
+- **Authority.** With no `authority_verifier`, any well-formed authority record passes. With one, the gateway trusts the verifier's answer, and the verifier is the caller's responsibility. The one-argument verifier receives only the `Authority`. The optional `artifact_authority_verifier(authority, digest)` also receives the verified integrity digest, and the optional `artifact_grant_verifier(authority, signing_digest)` receives `Artifact.signing_digest()`; if several are set, all must accept. Expiry, revocation and issuer checks are not in this package.
 - **Identity, issuance, expiry, and revocation.** The gateway core has no grant registry, key management, or signature checks; the optional `signet_authority` adapter can check a SIGNET signature through `artifact_grant_verifier`.
 
 Profiles:

@@ -1,6 +1,6 @@
 # Documentation crosswalk
 
-Status: CURRENT (verified against source and a test at `5dead3c`), HISTORICAL (true of a past snapshot), INFERRED (follows from design, not tested), DEFERRED (not implemented), UNKNOWN (not verified).
+Status: CURRENT (verified against source and a test at `5dead3c`; rows naming the grant verifier, the SIGNET adapter, the CNS pin and the test counts re-checked at `f978555` on 2026-12-10), HISTORICAL (true of a past snapshot), INFERRED (follows from design, not tested), DEFERRED (not implemented), UNKNOWN (not verified).
 
 | Claim | Implementation | Documentation | Test | Status |
 |---|---|---|---|---|
@@ -13,8 +13,9 @@ Status: CURRENT (verified against source and a test at `5dead3c`), HISTORICAL (t
 | Verifier outage never accepts | `gateway.py` | SECURITY; INVARIANTS (verifier semantics) | `test_a_verifier_outage_in_production_refuses_and_never_accepts`; malformed test | CURRENT |
 | `authority_verifier` receives only Authority (actor, grant) | `gateway.py` call site | README; ARCHITECTURE; AUTHORITY_CONTRACT s.1, s.4 | Signature visible; no test asserts absence of other arguments | CURRENT (by inspection) |
 | `artifact_authority_verifier` receives Authority and the verified digest; both verifiers must accept | `gateway.py` `_judge` | README; ARCHITECTURE; INVARIANTS; AUTHORITY_CONTRACT s.1, s.3 (R14), s.4 | `tests/test_artifact_authority_verifier.py` | CURRENT |
+| `artifact_grant_verifier` receives Authority and `Artifact.signing_digest()`; every set verifier must accept | `gateway.py` `_judge`; `models.py` `signing_digest` | README; ARCHITECTURE; INVARIANTS; SECURITY; AUTHORITY_CONTRACT s.4 | `tests/test_artifact_grant_verifier.py` | CURRENT |
 | Verifier cannot bind scope or action | Design of the signature | README; AUTHORITY_CONTRACT s.3 (R6, R7) | None possible (not implemented) | DEFERRED |
-| PRODUCTION refuses to construct without a callable verifier (either keyword) | `gateway.py` `__init__` | README; SECURITY; ARCHITECTURE; INVARIANTS | `test_production_without_a_verifier_refuses_to_be_built`; `..._non_callable_...` | CURRENT |
+| PRODUCTION refuses to construct without a callable verifier (any of the three keywords) | `gateway.py` `__init__` | README; SECURITY; ARCHITECTURE; INVARIANTS | `test_production_without_a_verifier_refuses_to_be_built`; `..._non_callable_...` | CURRENT |
 | PRODUCTION checks only that a callable exists, not trustworthiness | `gateway.py` `callable()` | SECURITY; INVARIANTS; README | Behaviour shown by `test_production_accepts_a_verified_actor` (stub verifier) | CURRENT |
 | PRODUCTION refuses everything if verifier removed later | `gateway.py` `_judge` | README; AUTHORITY_CONTRACT s.5 | `test_production_with_the_verifier_removed_later_refuses_everything` | CURRENT |
 | Profile cannot be downgraded after construction | `gateway.py` read-only property | README | `test_the_profile_cannot_be_downgraded_after_construction` | CURRENT |
@@ -43,15 +44,15 @@ Status: CURRENT (verified against source and a test at `5dead3c`), HISTORICAL (t
 | Refusal vocabulary: seven codes | `models.py` `GateReason` | README (list) | `test_the_corpus_reaches_every_reason_the_gateway_can_give` | CURRENT |
 | GOVERNANCE_VIOLATION removed | `models.py` | README (removal note) | Corpus test; `git grep` finds no code references | CURRENT |
 | Expiry and revocation: not implemented; revocation bounded by grant lifetime (decision B) | None in package | AUTHORITY_CONTRACT s.2, s.3, s.6; README; SECURITY | None (no mechanism to test) | DEFERRED |
-| Issuer pinning, signature verification | None | AUTHORITY_CONTRACT; SECURITY | None | DEFERRED |
+| Issuer pinning, signature verification | None in the core; optional `signet_authority.py` adapter over a caller-supplied SIGNET `verify` | README; AUTHORITY_CONTRACT (R1, R2); SECURITY | `tests/test_signet_authority.py`, against a stand-in for SIGNET only | CURRENT (adapter, stand-in only); DEFERRED in the core |
 | Replay protection | None | AUTHORITY_CONTRACT; SECURITY | None | DEFERRED |
 | No durable refusal log; no service | Design | README; SECURITY | None possible | CURRENT (by inspection) |
 | CNS connector lazy-imports `cns.gate` | `cns_connector.py` `_cns_gate` | README; connector docstring | `test_importing_the_package_loads_nothing_from_cns`; `test_the_package_and_its_connector_import_with_cns_blocked` | CURRENT |
 | Connector refuses an installed CNS missing required names | `cns_connector.py` `_REQUIRED_NAMES` | README; connector docstring | `test_a_cns_that_is_too_old_is_refused_at_construction_not_on_first_use` | CURRENT (names only) |
 | Connector error text no longer states a version number | `cns_connector.py` message | README | `test_the_connector_says_what_is_missing_when_cns_is_blocked` | CURRENT |
 | CNS minimum version 1.2.0 or 1.4.0 | None (names checked, no version check) | README (labelled unverified); connector comment | None | UNKNOWN |
-| Tested and pinned CNS version is 2.3.0 | `pyproject.toml` extra | README (compatibility labels); pyproject | `test_the_package_declares_no_runtime_dependency_and_pins_the_cns_extra` | CURRENT |
-| Verified compatibility range is 2.3.0 only | Test matrix | README | Tests run only against 2.3.0 | CURRENT |
+| Tested and pinned CNS version is v4.4.0 | `pyproject.toml` extra | README (compatibility labels); pyproject | `test_the_package_declares_no_runtime_dependency_and_pins_the_cns_extra` | CURRENT |
+| Verified compatibility range | Test matrix | README (lists v4.1.0 to v4.4.0 from dated runs) | The `cns` CI job and the local run above use only the pinned v4.4.0 | CURRENT (v4.4.0); earlier versions HISTORICAL |
 | Verdicts bound to judged content by CNS subject_digest | `cns_connector.py` `judged_content` | README; connector docstring | `test_every_verdict_is_bound_to_the_candidate_it_judged`; `test_a_verdict_does_not_bind_to_a_different_artifact` | CURRENT |
 | Digest covers stored integrity string | `cns_connector.py` `_JUDGED_FIELDS` | connector docstring | `test_a_pass_on_a_valid_artifact_does_not_bind_to_a_copy_with_a_forged_integrity` | CURRENT |
 | Depth limit 32 and expanded-value limit 10,000 | `cns_connector.py` constants | connector docstring; README | `test_the_bounds_are_the_documented_ones`; `test_the_bound_is_exactly_the_documented_depth` | CURRENT |
@@ -63,8 +64,10 @@ Status: CURRENT (verified against source and a test at `5dead3c`), HISTORICAL (t
 | Exceptions from the gateway propagate; never PASS | `cns_connector.py` | connector docstring | `test_an_error_inside_the_gateway_propagates_and_is_never_a_pass` | CURRENT |
 | Chain is admission-only; complete() is False | `cns_connector.py` | README; connector docstring | `test_the_chain_is_admission_only_and_says_so` | CURRENT |
 | Orchestrator path and evidence spine are separate workflows | Architecture | README | None (documentation structure) | INFERRED |
-| Repository tests: 493 (CNS v4.0.0 present), 302 + 1 skipped (CNS absent) | Test suite | README maturity | Measured 2026-11-16 at `5dead3c` | CURRENT (local run, not CI) |
-| CI green on main `5dead3c` | GitHub check runs | README maturity table | Verified via API 2026-11-16 (test 3.11, 3.12; cns 3.11, 3.12 success) | CURRENT |
+| Repository tests: 532 (CNS v4.4.0 present), 341 + 1 skipped (CNS absent) | Test suite | README maturity | Measured 2026-12-10 at `f978555` | CURRENT (local run, not CI) |
+| CI green on main `f978555` | GitHub Actions | README maturity table | Workflow run 48410368318 checked via API 2026-12-10 (test 3.11, 3.12; cns 3.11, 3.12 success) | CURRENT |
+| Repository tests: 493 (CNS v4.0.0 present), 302 + 1 skipped (CNS absent) | Test suite | README maturity | Measured 2026-11-16 at `5dead3c` | HISTORICAL (local run, not CI) |
+| CI green on main `5dead3c` | GitHub check runs | README maturity table | Verified via API 2026-11-16 (test 3.11, 3.12; cns 3.11, 3.12 success) | HISTORICAL |
 | CI green on `cd9cc62` | GitHub (earlier) | README (labelled historical) | Earlier session | HISTORICAL |
 | Spine run 2026-11-07, 56 scenarios, exit 0, 3 GAPs, Gateway at 1bede83 | CNS script | README spine section | Not re-run | HISTORICAL / UNKNOWN |
 | Python 3.11+ floor; sibling projects 3.10 or newer | pyproject (3.11) | README | Sibling claim not re-checked | UNKNOWN (sibling part) |

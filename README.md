@@ -1,6 +1,6 @@
 # Governance_Gateway
 
-An adversarially tested, domain-independent **admission boundary** for governed artifacts. Version `0.1.0`. Stdlib only. Python ≥ 3.11. Apache-2.0, Copyright 2026 William N. King.
+An adversarially tested (in-repository tests that tamper with sealed artifacts and feed it hostile values, listed in `ADVERSARIAL_TEST_REPORT.md`; no fuzzing, property-based tests or outside review), domain-independent **admission boundary** for governed artifacts. Version `0.1.0`. Stdlib only. Python ≥ 3.11. Apache-2.0, Copyright 2026 William N. King.
 
 It answers one question: is this artifact well-formed, untampered, and carrying the fields it claims? It never repairs, rewrites or promotes an artifact.
 
@@ -10,7 +10,7 @@ It answers one question: is this artifact well-formed, untampered, and carrying 
 - **Admission is not authorization.** Admission means the artifact passed the gateway's checks. Authorization means permission to perform a specific operation. This package does not grant it.
 - **DEVELOPMENT** (default) accepts any well-formed authority record without verification.
 - **PRODUCTION** (`profile=GatewayProfile.PRODUCTION`) refuses to run without a caller-supplied verifier (`authority_verifier`, `artifact_authority_verifier` or `artifact_grant_verifier`) that the caller trusts. The package ships no verifier and no key.
-- **`authority_verifier` receives only the `Authority`**, not the artifact, its scope, or the requested action. The optional **`artifact_authority_verifier(authority, digest)`** also receives the artifact's verified integrity digest, so a verifier you supply can bind an authority to exactly one artifact. If both are set, both must accept. Neither receives scope, payload or action, and the package ships no verifier or key.
+- **`authority_verifier` receives only the `Authority`**, not the artifact, its scope, or the requested action. The optional **`artifact_authority_verifier(authority, digest)`** also receives the artifact's verified integrity digest, so a verifier you supply can bind an authority to exactly one artifact. A third hook, `artifact_grant_verifier`, is in the table under "Verifier hooks" below. If more than one is set, all must accept. None receives scope, payload or action, and the package ships no verifier or key.
 - **Not implemented in the core:** issuer signatures (the optional `signet_authority` adapter, described at the end of this README, can check one), grant expiry, revocation, action or scope binding, replay protection. See `docs/AUTHORITY_CONTRACT.md` for each item's status.
 
 See `ARCHITECTURE.md` (trust model), `SECURITY.md` (threat model and reporting), and `INVARIANTS.md` (what is guaranteed).
@@ -18,7 +18,7 @@ See `ARCHITECTURE.md` (trust model), `SECURITY.md` (threat model and reporting),
 ## Role Within ≡TACK, in authority terms
 
 - **Does:** evaluation of one artifact's shape and integrity, and a refuse-or-accept return value. It sits at the admission door (entry end).
-- **Does not:** define policy, authorize, authenticate, enforce, store, or generate durable evidence. It writes nothing and keeps no refusal log.
+- **Does not:** define policy, authorize, authenticate, enforce, store, or generate durable evidence. It writes nothing and keeps no refusal log. The core does not authenticate; the optional `signet_authority` adapter (end of this README) can check a grant as a signature, only through a SIGNET `verify` the caller supplies.
 - **Observability.** The optional `GateDashboard` counts accepted and rejected decisions by reason code, in memory only. It never changes a verdict, and a dashboard that fails is logged and ignored.
 - **Fail behavior.** Closed on errors: an ordinary exception during evaluation is `INVALID_ARTIFACT`, and a verifier that raises or returns anything but literal `True` or `False` is `AUTHORITY_VERIFIER_UNAVAILABLE`. Open by default: the DEVELOPMENT profile accepts any well-formed authority record, and `observe-perceive` calls the gateway with no verifier.
 - **Bypass conditions.** A caller can ignore a refusal. Anyone who can replace both content and its unkeyed SHA-256 digest passes. A compromised runtime defeats it.
@@ -138,9 +138,11 @@ src/governance_gateway/
     models.py         Artifact, Authority, EpistemicStatus, Scope, GateResult, digest
     dashboard.py      GateDashboard, outcome counts only
     cns_connector.py  optional CNS adapter, loaded on demand
+    signet_authority.py  optional SIGNET grant adapter; imports nothing from SIGNET
 tests/                adversarial, integrity-bypass, unit, dashboard, authority verifier,
                       production profile; CNS tests (independence, judged content, mapping
-                      against a stand-in, connector against real CNS)
+                      against a stand-in, connector against real CNS), grant verifier,
+                      SIGNET adapter (against a stand-in for SIGNET only)
 ```
 
 ## What acceptance and refusal mean
@@ -220,7 +222,7 @@ Epistemic vocabulary: this gateway's `FACT`/`INFERENCE`/… is **not identical**
 **CNS connection, at a glance (checked 2026-11-10):**
 - This repository's side: `src/governance_gateway/cns_connector.py`. Optional.
 - CNS's side: `cns_composition/repo_gates.py`. CNS's connection list (`contracts/cns-links.json`) marks the link two-way.
-- Built: yes. Tested: yes (the real-CNS tests are the difference between the CNS-present and CNS-absent counts in the maturity table). Used by this repository's normal code path: no. Today only CNS's spine script uses the connector; observe-perceive imports the gateway directly.
+- Built: yes. Tested: yes (the real-CNS tests are the difference between the CNS-present and CNS-absent counts in the maturity table). Used by this repository's normal code path: no. Users of the connector, checked 2026-12-10: CNS's `chains/evidence_spine.py` and `chains/full_chain.py` (CNS main `ebfa813`) and Spine's `src/spine/readers.py` (Spine main `9f1e6a1`); observe-perceive imports the gateway directly. CNS's `chains` workflow checks out this repository's `main` with no pinned commit, so a change here can break that workflow without any pin moving (its scheduled run 48386342936 on 2026-12-09 checked out `e934c7f` and passed).
 
 The package runs without CNS. Nothing is imported from CNS when the package loads, and the suite passes with CNS absent. With CNS present, `governance_gateway.cns_connector` expresses the verdict as a CNS gate result, so it can be resolved alongside other gates.
 
@@ -278,12 +280,12 @@ Runnable library. Not a deployed service.
 
 ## Maturity, gaps and release status
 
-Snapshot labels. The two current rows were checked 2026-12-09 against `e934c7f`; the older rows are dated results. Each result below states where it was produced.
+Snapshot labels. The two current rows were checked 2026-12-10 against `f978555` (only documentation changed since `e934c7f`); the older rows are dated results. Each result below states where it was produced.
 
 | What | Source and state |
 |---|---|
-| **Current main** `e934c7f` | CI green on Python 3.11 and 3.12, with and without CNS (four check runs, all success), checked against GitHub check runs on 2026-12-09. |
-| **Local clean-environment run** `e934c7f` | Not CI. With CNS v4.4.0 installed and `GOVERNANCE_GATEWAY_REQUIRE_CNS=1`: 532 passed, 0 failed. With CNS not installed: 341 passed, 1 skipped (the real-CNS connector module). Run 2026-12-09, Python 3.13. |
+| **Current main** `f978555` | CI green on Python 3.11 and 3.12, with and without CNS (workflow run 48410368318, four jobs, all success), checked against the GitHub API on 2026-12-10. `e934c7f` was green the same way, checked 2026-12-09. |
+| **Local clean-environment run** `f978555` | Not CI. With CNS v4.4.0 installed and `GOVERNANCE_GATEWAY_REQUIRE_CNS=1`: 532 passed, 0 failed. With CNS not installed: 341 passed, 1 skipped (the real-CNS connector module). Run 2026-12-10, Python 3.13 (the same counts were measured at `e934c7f` on 2026-12-09). |
 | **Historical** `5dead3c` | Local run 2026-11-16 with CNS v4.0.0 installed and `GOVERNANCE_GATEWAY_REQUIRE_CNS=1`: 493 passed, 0 failed. With the `cns` import blocked: 302 passed, 1 skipped. Not a current result. |
 | **Historical** `234fbf3` | Counts were 465 and 274 at that commit. Not a current result. |
 | **Historical** `cd9cc62` | Counts were 459 and 268 at that commit. Earlier CI green there. Not a current result. |
@@ -292,6 +294,7 @@ Snapshot labels. The two current rows were checked 2026-12-09 against `e934c7f`;
 | **EXECUTED 2026-11-17** at `b976e60` | Phase 2 review re-run, local, Python 3.13, `GOVERNANCE_GATEWAY_REQUIRE_CNS=1`. Against tag v4.0.0 (the pin then): 493 passed, 0 failed. Against the newer tag v4.1.0: 492 passed, 1 failed. The failure is `tests/test_cns_connector.py::test_the_test_double_is_no_looser_than_the_real_contract`: CNS 4.1.0's `GateResult` has a `retry_kind` field that the test double `tests/cns_gate_double.py` does not have. Without CNS: 302 passed, 1 skipped. First seen 2026-11-15 against CNS `5ad55ce`. The test was not edited. Resolved on branch `code/pin-cns-4.1.0`: the double now has `retry_kind`, the pin is v4.1.0, and the suite gives 493 passed with CNS v4.1.0 and 302 passed, 1 skipped without CNS (EXECUTED 2026-11-19, local, not CI). Not run: CI. |
 | Version and release | `0.1.0`, untagged. Tagging is the owner's decision. |
 | CNS pin | The optional `cns` extra is pinned to v4.4.0 in `pyproject.toml`. |
+| SIGNET adapter | `signet_authority` is tested here only against a stand-in for SIGNET. No test in this repository runs it against a real SIGNET registry and key. |
 | Python floor | `Authority \| None` union syntax requires 3.11. Sibling projects differ: checked 2026-12-09 in local checkouts, CNS, fortress-kernel, SIGNET and the interconnected_* repositories declare 3.10 or newer, while most others (for example CCC, Spine, GEMS, DIT) declare 3.11 or newer. |
 
 Known gaps: the authority items listed under "Security model and limitations"; CNS versions other than 4.1.0 to 4.4.0 are unverified.
@@ -300,4 +303,4 @@ Known gaps: the authority items listed under "Security model and limitations"; C
 
 The core still ships no verifier and no key handling. `governance_gateway.signet_authority.signet_authority_verifier(verify)` turns a SIGNET `verify(data, signature) -> bool` into an `artifact_grant_verifier`, a third optional hook that receives `Artifact.signing_digest()`: every field except the grant, so the grant can sign it (the integrity digest covers the grant and cannot be signed by it). A grant is `key_id:` plus 128 lowercase hex characters. The operator pins the issuer in the SIGNET registry, with a purpose whose label is `signet_authority.LABEL`.
 
-Covers a pinned issuer (R1), a verified signature (R2), and one grant per actor and artifact. Does not cover expiry (R3), action (R6), scope (R7) or replay (R8). Admission is still not authorization. The default profile is unchanged and accepts any well-formed grant. What the adapter needs at runtime: a SIGNET `verify(data, signature) -> bool` that you build yourself (for example with `signet.verify.verifier(registry, purpose)`), with a purpose that registers the label `governance-gateway-authority/1\n`. The adapter imports nothing from SIGNET, so the package stays stdlib only.
+Designed to cover a pinned issuer (R1), a verified signature (R2), and one grant per actor and artifact. The pinned issuer and the signature check are SIGNET's work; this repository tests the adapter only against a stand-in for SIGNET (`FakeSignet` in `tests/test_signet_authority.py`), and no other repository calls the adapter (GitHub code search, 2026-12-10). Does not cover expiry (R3), action (R6), scope (R7) or replay (R8). Admission is still not authorization. The default profile is unchanged and accepts any well-formed grant. What the adapter needs at runtime: a SIGNET `verify(data, signature) -> bool` that you build yourself (for example with `signet.verify.verifier(registry, purpose)`), with a purpose that registers the label `governance-gateway-authority/1\n`. The adapter imports nothing from SIGNET, so the package stays stdlib only.
