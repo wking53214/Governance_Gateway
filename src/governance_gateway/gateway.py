@@ -18,11 +18,14 @@ class GatewayProfile(str, Enum):
     """How strictly the gateway treats authority.
 
     DEVELOPMENT (the default) keeps the original behaviour: the integrity
-    digest is unkeyed, so without an ``authority_verifier`` any well-formed
-    ``Authority`` passes, including one on an edited and re-sealed artifact.
+    digest is unkeyed, so with no verifier set (``authority_verifier``,
+    ``artifact_authority_verifier`` or ``artifact_grant_verifier``) any
+    well-formed ``Authority`` passes, including one on an edited and re-sealed
+    artifact.
 
     PRODUCTION refuses to build a gateway without at least one caller-supplied
-    callable verifier (``authority_verifier`` or ``artifact_authority_verifier``).
+    callable verifier (``authority_verifier``, ``artifact_authority_verifier``
+    or ``artifact_grant_verifier``).
     The package ships no default verifier and no key, and a production gateway
     whose verifiers are all later removed refuses every artifact with
     ``MISSING_AUTHORITY``.
@@ -67,7 +70,8 @@ class GovernanceGateway:
         #: Optional outcome counter. Records only; never changes a decision.
         self.dashboard = dashboard
         #: Optional check that an Authority is genuinely held (registered, not
-        #: expired). None keeps the original behaviour: any Authority passes.
+        #: expired). None keeps the original behaviour: in the development
+        #: profile with no other verifier set, any Authority passes.
         #: When set: literal True accepts; literal False refuses with
         #: MISSING_AUTHORITY; any other return value, or an exception, refuses
         #: with AUTHORITY_VERIFIER_UNAVAILABLE (a malformed response or outage is
