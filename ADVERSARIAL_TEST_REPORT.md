@@ -56,7 +56,7 @@ Provenance: local run only, not GitHub CI. This documentation pass changed no co
 - Expired grant refused by the package: no expiry field exists.
 - Unknown issuer and invalid signature against a real SIGNET registry and key: the optional adapter is tested only against a stand-in. Without the adapter, no mechanism exists.
 - Wrong action, wrong scope, replay: no mechanism exists. No test pretends otherwise.
-- Real CNS versions other than the pinned v4.4.0 in the run above.
+- Real CNS versions other than v4.4.0, the pin at the time of the run above.
 - Fuzzing and property-based testing: none in this repository.
 
 ## Summary
