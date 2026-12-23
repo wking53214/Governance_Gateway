@@ -22,7 +22,7 @@ SRC = ROOT / "src"
 
 BLOCK = "import sys; sys.modules['cns'] = None; sys.modules['cns.gate'] = None\n"
 
-CNS_PIN = "v4.4.0"
+CNS_PIN = "v4.5.1"
 
 
 def _run(

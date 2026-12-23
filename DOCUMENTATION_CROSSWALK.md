@@ -51,8 +51,8 @@ Status: CURRENT (verified against source and a test at `5dead3c`; rows naming th
 | Connector refuses an installed CNS missing required names | `cns_connector.py` `_REQUIRED_NAMES` | README; connector docstring | `test_a_cns_that_is_too_old_is_refused_at_construction_not_on_first_use` | CURRENT (names only) |
 | Connector error text no longer states a version number | `cns_connector.py` message | README | `test_the_connector_says_what_is_missing_when_cns_is_blocked` | CURRENT |
 | CNS minimum version 1.2.0 or 1.4.0 | None (names checked, no version check) | README (labelled unverified); connector comment | None | UNKNOWN |
-| Tested and pinned CNS version is v4.4.0 | `pyproject.toml` extra | README (compatibility labels); pyproject | `test_the_package_declares_no_runtime_dependency_and_pins_the_cns_extra` | CURRENT |
-| Verified compatibility range | Test matrix | README (lists v4.1.0 to v4.4.0 from dated runs) | The `cns` CI job and the local run above use only the pinned v4.4.0 | CURRENT (v4.4.0); earlier versions HISTORICAL |
+| Tested and pinned CNS version is v4.5.1 | `pyproject.toml` extra | README (compatibility labels); pyproject | `test_the_package_declares_no_runtime_dependency_and_pins_the_cns_extra` | CURRENT |
+| Verified compatibility range | Test matrix | README (lists v4.1.0 to v4.5.1 from dated runs) | The `cns` CI job uses only the pinned v4.5.1 | CURRENT (v4.5.1); earlier versions HISTORICAL |
 | Verdicts bound to judged content by CNS subject_digest | `cns_connector.py` `judged_content` | README; connector docstring | `test_every_verdict_is_bound_to_the_candidate_it_judged`; `test_a_verdict_does_not_bind_to_a_different_artifact` | CURRENT |
 | Digest covers stored integrity string | `cns_connector.py` `_JUDGED_FIELDS` | connector docstring | `test_a_pass_on_a_valid_artifact_does_not_bind_to_a_copy_with_a_forged_integrity` | CURRENT |
 | Depth limit 32 and expanded-value limit 10,000 | `cns_connector.py` constants | connector docstring; README | `test_the_bounds_are_the_documented_ones`; `test_the_bound_is_exactly_the_documented_depth` | CURRENT |

@@ -259,9 +259,9 @@ The connector translates and decides nothing. If the gateway itself raises, the 
 Without CNS, the connector's functions raise `CnsNotInstalled` with the install command. The same error appears when CNS is installed but cannot be imported or lacks the names the connector uses. The connector checks for `GateChain`, `GateOutcome`, `GatePosition`, `GateResult` and `subject_digest`. It does not check a version number.
 
 **CNS compatibility, three separate facts:**
-- **Tested and pinned:** CNS v4.4.0 (`pyproject.toml`). The version the tests run against.
+- **Tested and pinned:** CNS v4.5.1 (`pyproject.toml`). The version the tests run against.
 - **Declared minimum interface:** none declared as a version number. The connector declares the names above. A code comment says `subject_digest` arrived in CNS 1.2.0. That is **not verified** here.
-- **Verified compatibility range:** v4.4.0 (the pinned version, 532 passed on 2026-12-09), v4.3.0 (the pin before it, since 2026-11-29), v4.2.0 (the pin before that, 493 passed on 2026-11-27 with `GOVERNANCE_GATEWAY_REQUIRE_CNS=1`) and v4.1.0 (the pin before that). Other versions, including v4.0.0 and v3.0.0, are not verified by the current tests. The test double also needs CNS 4.1.0's `retry_kind` field, which v4.0.0 does not have.
+- **Verified compatibility range:** v4.5.1 (the pinned version, 532 passed on 2026-12-23), v4.4.0 (the pin before it, 532 passed on 2026-12-09), v4.3.0 (the pin before that, since 2026-11-29), v4.2.0 (the pin before v4.3.0, 493 passed on 2026-11-27 with `GOVERNANCE_GATEWAY_REQUIRE_CNS=1`) and v4.1.0 (the pin before that). Other versions, including v4.0.0 and v3.0.0, are not verified by the current tests. The test double also needs CNS 4.1.0's `retry_kind` field, which v4.0.0 does not have.
 
 | Test file | Needs CNS? | Runs in CI? |
 |---|---|---|
@@ -293,7 +293,7 @@ Snapshot labels. The two current rows were checked 2026-12-10 against `f978555` 
 | **Historical** evidence-spine run, 2026-11-07 | Same script, 56 scenarios, exit 0, 3 GAPs, Governance_Gateway at `1bede83`. Superseded by the 2026-11-10 row. |
 | **EXECUTED 2026-11-17** at `b976e60` | Phase 2 review re-run, local, Python 3.13, `GOVERNANCE_GATEWAY_REQUIRE_CNS=1`. Against tag v4.0.0 (the pin then): 493 passed, 0 failed. Against the newer tag v4.1.0: 492 passed, 1 failed. The failure is `tests/test_cns_connector.py::test_the_test_double_is_no_looser_than_the_real_contract`: CNS 4.1.0's `GateResult` has a `retry_kind` field that the test double `tests/cns_gate_double.py` does not have. Without CNS: 302 passed, 1 skipped. First seen 2026-11-15 against CNS `5ad55ce`. The test was not edited. Resolved on branch `code/pin-cns-4.1.0`: the double now has `retry_kind`, the pin is v4.1.0, and the suite gives 493 passed with CNS v4.1.0 and 302 passed, 1 skipped without CNS (EXECUTED 2026-11-19, local, not CI). Not run: CI. |
 | Version and release | `0.1.0`, untagged. Tagging is the owner's decision. |
-| CNS pin | The optional `cns` extra is pinned to v4.4.0 in `pyproject.toml`. |
+| CNS pin | The optional `cns` extra is pinned to v4.5.1 in `pyproject.toml`. |
 | SIGNET adapter | `signet_authority` is tested here only against a stand-in for SIGNET. No test in this repository runs it against a real SIGNET registry and key. |
 | Python floor | `Authority \| None` union syntax requires 3.11. Sibling projects differ: checked 2026-12-09 in local checkouts, CNS, fortress-kernel, SIGNET and the interconnected_* repositories declare 3.10 or newer, while most others (for example CCC, Spine, GEMS, DIT) declare 3.11 or newer. |
 
